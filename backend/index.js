@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import healthRoutes from "./src/routes/health.routes.js";
 import aqiRoutes from "./src/routes/aqi.routes.js";
 import saansRoutes from "./src/routes/saans.routes.js";
+import aqiHistoryRoutes from "./src/routes/aqiHistory.routes.js";
 
 dotenv.config();
 
@@ -24,6 +25,7 @@ app.get("/", (req, res) => {
 app.use(healthRoutes);
 app.use(aqiRoutes);
 app.use(saansRoutes);
+app.use(aqiHistoryRoutes);
 
 // Export app for server.js
 export default app;
