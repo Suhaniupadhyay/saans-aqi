@@ -3,8 +3,7 @@ import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import L from 'leaflet'
 import logo from './assets/logo.png'
-import { fetchAQI } from "./services/aqiApi"
-
+import { fetchAQI, fetchAQIHistory } from "./services/aqiApi"
 import Home from './pages/Home'
 import Alerts from './pages/Alerts'
 import About from './pages/About'
@@ -70,6 +69,20 @@ export default function App() {
     }
 
     loadAQI()
+  }, [])
+
+  // 🕒 Fetch AQI History (Backend Verification Only)
+  useEffect(() => {
+    async function loadAQIHistory() {
+      try {
+        const history = await fetchAQIHistory()
+        console.log("AQI HISTORY FROM BACKEND:", history)
+      } catch (err) {
+        console.error("AQI HISTORY ERROR:", err)
+      }
+    }
+
+    loadAQIHistory()
   }, [])
 
   // Splash Screen UI

@@ -11,15 +11,18 @@ router.get("/aqi/history", async (req, res) => {
     let query = {};
 
     // Date range filter
-    if (from && to) {
-      const fromDate = new Date(from);
-      const toDate = new Date(to);
-      toDate.setHours(23, 59, 59, 999);
+    if (from || to) {
+      query.recordedAt = {};
 
-      query.recordedAt = {
-        $gte: fromDate,
-        $lte: toDate
-      };
+      if (from) {
+        query.recordedAt.$gte = new Date(from);
+      }
+
+      if (to) {
+        const toDate = new Date(to);
+        toDate.setHours(23, 59, 59, 999);
+        query.recordedAt.$lte = toDate;
+      }
     }
     // Days filter
     else {

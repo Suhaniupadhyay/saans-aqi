@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet'
 import smokeBg from '../assets/smoke-bg.png'
 import { fetchRouteAQI } from "../services/routeApi";
-
-
+import { fetchAQIHistory } from "../services/aqiApi";
+import { fetchCleanestRoute } from "../services/routeApi";
 
 // 🌍 FREE & SAFE: Place name → coordinates
 async function getCoordinates(place) {
@@ -20,6 +20,25 @@ async function getCoordinates(place) {
   return null
 }
 
+// ✅ Helper: AQI label + color
+function getAQILabel(aqi) {
+  if (aqi <= 50) return { text: "Good", color: "bg-green-500" }
+  if (aqi <= 100) return { text: "Moderate", color: "bg-yellow-400" }
+  if (aqi <= 200) return { text: "Poor", color: "bg-orange-500" }
+  return { text: "Severe", color: "bg-red-500" }
+}
+
+// ✅ Helper: format time
+function formatTime(dateStr) {
+  const d = new Date(dateStr)
+  return d.toLocaleString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    day: "numeric",
+    month: "short"
+  })
+}
+
 export default function Home({
   source,
   destination,
@@ -28,11 +47,31 @@ export default function Home({
   routeAQI,
   setRouteAQI
 }) {
-console.log("Home received routeAQI:", routeAQI);
-  const [loadingRoute, setLoadingRoute] = useState(false);
+  console.log("Home received routeAQI:", routeAQI);
+
+  const [loadingRoute, setLoadingRoute] = useState(false)
   const [routeColor, setRouteColor] = useState('#0041C2')
+  const [cleanestData, setCleanestData] = useState(null)
+
+  // ✅ AQI history state
+  const [aqiHistory, setAqiHistory] = useState([])
 
   const route = [source, destination]
+
+  // ✅ Load AQI history (last 5)
+  useEffect(() => {
+    async function loadAQIHistory() {
+      try {
+        const data = await fetchAQIHistory(5)
+        setAqiHistory(data.data || [])
+        console.log("AQI HISTORY (Home):", data.data)
+      } catch (err) {
+        console.error("AQI HISTORY ERROR:", err)
+      }
+    }
+
+    loadAQIHistory()
+  }, [])
 
   // route backend wala function 
   async function calculateRouteAQI() {
@@ -51,6 +90,16 @@ console.log("Home received routeAQI:", routeAQI);
       });
 
       setRouteAQI(data);
+
+      const cleanest = await fetchCleanestRoute({
+        fromLat: source[0],
+        fromLng: source[1],
+        toLat: destination[0],
+        toLng: destination[1]
+      });
+
+      setCleanestData(cleanest);
+
     } catch (err) {
       console.error("Route AQI failed", err);
     } finally {
@@ -144,12 +193,7 @@ console.log("Home received routeAQI:", routeAQI);
           </button>
 
           {/* 🪟 AQI Glass Card */}
-          <div
-            className="mt-4 p-4 rounded-xl
-            bg-white/10 backdrop-blur-lg
-            border border-white/20 shadow-lg
-            transition hover:scale-[1.02]"
-          >
+          <div className="mt-4 p-4 rounded-xl bg-white/10 backdrop-blur-lg border border-white/20 shadow-lg">
             <p className="text-sm text-slate-300">Air Quality Index</p>
 
             <p className="text-4xl font-bold mt-1">
@@ -166,33 +210,80 @@ console.log("Home received routeAQI:", routeAQI);
               </p>
             )}
           </div>
+
+          {/* ✅ AQI HISTORY SECTION */}
+          <div className="mt-6 space-y-2">
+            <h3 className="text-sm font-semibold text-slate-300">
+              Recent AQI History
+            </h3>
+
+            {aqiHistory.length === 0 && (
+              <p className="text-xs text-slate-400">No history available</p>
+            )}
+
+            {aqiHistory.map((item) => {
+              const label = getAQILabel(item.aqi)
+
+              return (
+                <div
+                  key={item._id}
+                  className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/10 text-xs"
+                >
+                  <div>
+                    <p className="text-slate-400">
+                      {formatTime(item.recordedAt)}
+                    </p>
+                    <p className="font-semibold">AQI: {item.aqi}</p>
+                  </div>
+
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-black text-[10px] ${label.color}`}
+                  >
+                    {label.text}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
         </aside>
 
-        {/* 🗺️ Smaller framed Map */}
+        {/* 🗺️ Map */}
         <main className="flex-[0.65] p-4">
           <div className="h-full rounded-2xl overflow-hidden shadow-2xl border border-white/10">
-            <MapContainer
-              center={source}
-              zoom={12}
-              style={{ height: '100%', width: '100%' }}
-            >
+            <MapContainer center={source} zoom={12} style={{ height: '100%', width: '100%' }}>
               <TileLayer
                 attribution="&copy; OpenStreetMap contributors"
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
 
-              <Marker position={source}>
-                <Popup>Source Location</Popup>
-              </Marker>
+              <Marker position={source}><Popup>Source Location</Popup></Marker>
+              <Marker position={destination}><Popup>Destination Location</Popup></Marker>
 
-              <Marker position={destination}>
-                <Popup>Destination Location</Popup>
-              </Marker>
+              {/* All routes (faded) */}
+              {cleanestData?.allRoutes.map((r, idx) => (
+                <Polyline
+                  key={idx}
+                  positions={r.points.map(p => [p.lat, p.lng])}
+                  pathOptions={{
+                    color: "#94a3b8",
+                    weight: 3,
+                    opacity: 0.4
+                  }}
+                />
+              ))}
 
-              <Polyline
-                positions={route}
-                pathOptions={{ color: routeColor, weight: 4 }}
-              />
+              {/* Cleanest route (highlighted) */}
+              {cleanestData && (
+                <Polyline
+                  positions={cleanestData.cleanestRoute.points.map(p => [p.lat, p.lng])}
+                  pathOptions={{
+                    color: "#22c55e",
+                    weight: 6
+                  }}
+                />
+              )}
+
             </MapContainer>
           </div>
         </main>

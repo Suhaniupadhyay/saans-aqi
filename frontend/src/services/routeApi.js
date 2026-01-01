@@ -13,3 +13,19 @@ export async function fetchRouteAQI(params) {
 
   return res.json();
 }
+export async function fetchCleanestRoute({
+  fromLat,
+  fromLng,
+  toLat,
+  toLng
+}) {
+  const res = await fetch(
+    `http://localhost:8080/route-cleanest?fromLat=${fromLat}&fromLng=${fromLng}&toLat=${toLat}&toLng=${toLng}`
+  );
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch cleanest route");
+  }
+
+  return res.json();
+}

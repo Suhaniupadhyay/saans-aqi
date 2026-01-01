@@ -10,7 +10,9 @@ export default function Alerts({ routeAQI }) {
   if (!routeAQI) {
     return (
       <div className="flex flex-1 items-center justify-center bg-slate-900 text-slate-400">
-        No route analyzed yet. Please calculate route AQI from Home page.
+        ⚠️ We haven’t checked your route yet.
+        Air quality can seriously affect health.
+        Please calculate a route from the Home page to see if the air is safe for you.
       </div>
     );
   }
