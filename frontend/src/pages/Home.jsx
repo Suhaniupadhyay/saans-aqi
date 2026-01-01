@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet'
 import smokeBg from '../assets/smoke-bg.png'
 import { fetchRouteAQI } from "../services/routeApi";
 
+
+
 // 🌍 FREE & SAFE: Place name → coordinates
 async function getCoordinates(place) {
   if (!place) return null
@@ -23,15 +25,10 @@ export default function Home({
   destination,
   setSource,
   setDestination,
-  aqi,
-  setAqi,
-  aqiStatus,
-  setAqiStatus,
-  advice,
-  setAdvice
+  routeAQI,
+  setRouteAQI
 }) {
-
-  const [routeAQI, setRouteAQI] = useState(null);
+console.log("Home received routeAQI:", routeAQI);
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [routeColor, setRouteColor] = useState('#0041C2')
 
@@ -64,24 +61,15 @@ export default function Home({
   // 🌫️ Mock AQI calculation
   function calculateMockAQI() {
     const value = Math.floor(Math.random() * 250) + 20
-    setAqi(value)
 
     if (value <= 50) {
-      setAqiStatus('Good')
       setRouteColor('green')
-      setAdvice('Fresh air. Safe to go outside.')
     } else if (value <= 100) {
-      setAqiStatus('Moderate')
       setRouteColor('yellow')
-      setAdvice('Sensitive people should use a mask.')
     } else if (value <= 200) {
-      setAqiStatus('Poor')
       setRouteColor('orange')
-      setAdvice('Avoid outdoor activities.')
     } else {
-      setAqiStatus('Very Poor')
       setRouteColor('red')
-      setAdvice('Stay indoors. High health risk.')
     }
   }
 
@@ -146,7 +134,7 @@ export default function Home({
           {/* Button */}
           <button
             onClick={calculateRouteAQI}
-            disabled={loadingRoute}
+            disabled={loadingRoute || !source || !destination}
             className="w-full py-3 rounded-lg font-semibold
             bg-blue-500/80 hover:bg-blue-400/80
             backdrop-blur shadow-lg
@@ -165,16 +153,16 @@ export default function Home({
             <p className="text-sm text-slate-300">Air Quality Index</p>
 
             <p className="text-4xl font-bold mt-1">
-              {aqi !== null ? aqi : '--'}
+              {routeAQI ? routeAQI.summary.averageAQI : '--'}
             </p>
 
             <p className="mt-1 text-sm font-medium">
-              {aqiStatus}
+              {routeAQI ? `Worst AQI: ${routeAQI.summary.worstAQI}` : ''}
             </p>
 
-            {advice && (
+            {routeAQI && (
               <p className="mt-2 text-sm text-slate-300">
-                {advice}
+                SAANS Health Score: {routeAQI.summary.saansScore}
               </p>
             )}
           </div>
@@ -208,29 +196,6 @@ export default function Home({
             </MapContainer>
           </div>
         </main>
-
-        {routeAQI && (
-          <div className="mt-4 p-4 rounded-xl bg-slate-800 text-white">
-            <h3 className="font-semibold text-lg">
-              🚗 Route Air Quality Summary
-            </h3>
-
-            <p className="mt-2">
-              Average AQI: <b>{routeAQI.summary.averageAQI}</b>
-            </p>
-
-            <p>
-              Worst AQI on Route: <b>{routeAQI.summary.worstAQI}</b>
-            </p>
-
-            <p className="mt-2">
-              SAANS Health Score:
-              <span className="ml-2 font-bold text-red-400">
-                {routeAQI.summary.saansScore}
-              </span>
-            </p>
-          </div>
-        )}
 
       </div>
     </div>

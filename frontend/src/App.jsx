@@ -1,4 +1,3 @@
-
 // Imports
 import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
@@ -21,18 +20,22 @@ L.Icon.Default.mergeOptions({
   shadowUrl:
     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
- //App Component
+
+// App Component
 export default function App() {
+
   // 🌍 Global State
   const [loading, setLoading] = useState(true)
   const [source, setSource] = useState([28.6139, 77.2090])       // Delhi
   const [destination, setDestination] = useState([28.5355, 77.3910]) // Noida
+
   const [aqi, setAqi] = useState(null)
   const [aqiStatus, setAqiStatus] = useState("")
   const [advice, setAdvice] = useState("")
-  const [routeAQI, setRouteAQI] = useState(null);
 
-  //  Splash Screen Timer
+  const [routeAQI, setRouteAQI] = useState(null)
+
+  // Splash Screen Timer
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 2000)
     return () => clearTimeout(timer)
@@ -83,7 +86,8 @@ export default function App() {
       </div>
     )
   }
-  //  Main Application UI
+
+  // Main Application UI
   return (
     <BrowserRouter>
       <div className="min-h-screen flex flex-col bg-slate-900 text-white">
@@ -121,12 +125,12 @@ export default function App() {
             }
           />
 
-
           {/* 🚨 Alerts Page */}
           <Route
-             path="/alerts"
-             element={<Alerts routeAQI={routeAQI} />}
+            path="/alerts"
+            element={<Alerts routeAQI={routeAQI} />}
           />
+
           {/* ℹ️ About Page */}
           <Route path="/about" element={<About />} />
 
