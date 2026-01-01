@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet'
 import smokeBg from '../assets/smoke-bg.png'
+import { fetchRouteAQI } from "../services/routeApi";
 
 // 🌍 FREE & SAFE: Place name → coordinates
 async function getCoordinates(place) {
@@ -29,8 +30,36 @@ export default function Home({
   advice,
   setAdvice
 }) {
+
+  const [routeAQI, setRouteAQI] = useState(null);
+  const [loadingRoute, setLoadingRoute] = useState(false);
   const [routeColor, setRouteColor] = useState('#0041C2')
+
   const route = [source, destination]
+
+  // route backend wala function 
+  async function calculateRouteAQI() {
+    setLoadingRoute(true);
+
+    try {
+      const data = await fetchRouteAQI({
+        fromLat: source[0],
+        fromLng: source[1],
+        toLat: destination[0],
+        toLng: destination[1],
+        age: 25,
+        asthma: false,
+        smoker: false,
+        hours: 1
+      });
+
+      setRouteAQI(data);
+    } catch (err) {
+      console.error("Route AQI failed", err);
+    } finally {
+      setLoadingRoute(false);
+    }
+  }
 
   // 🌫️ Mock AQI calculation
   function calculateMockAQI() {
@@ -116,13 +145,14 @@ export default function Home({
 
           {/* Button */}
           <button
-            onClick={calculateMockAQI}
+            onClick={calculateRouteAQI}
+            disabled={loadingRoute}
             className="w-full py-3 rounded-lg font-semibold
             bg-blue-500/80 hover:bg-blue-400/80
             backdrop-blur shadow-lg
             active:scale-95 transition-all duration-200"
           >
-            Find Cleanest Route
+            {loadingRoute ? "Calculating Route AQI..." : "Find Cleanest Route"}
           </button>
 
           {/* 🪟 AQI Glass Card */}
@@ -179,8 +209,30 @@ export default function Home({
           </div>
         </main>
 
+        {routeAQI && (
+          <div className="mt-4 p-4 rounded-xl bg-slate-800 text-white">
+            <h3 className="font-semibold text-lg">
+              🚗 Route Air Quality Summary
+            </h3>
+
+            <p className="mt-2">
+              Average AQI: <b>{routeAQI.summary.averageAQI}</b>
+            </p>
+
+            <p>
+              Worst AQI on Route: <b>{routeAQI.summary.worstAQI}</b>
+            </p>
+
+            <p className="mt-2">
+              SAANS Health Score:
+              <span className="ml-2 font-bold text-red-400">
+                {routeAQI.summary.saansScore}
+              </span>
+            </p>
+          </div>
+        )}
+
       </div>
     </div>
   )
 }
-

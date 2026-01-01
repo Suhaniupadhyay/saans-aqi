@@ -6,6 +6,8 @@ const router = express.Router();
 
 // SAANS Score Route
 router.get("/saans-score", async (req, res) => {
+  console.log("SAANS ROUTE HIT");
+
   const lat = 28.6139;
   const lon = 77.2090;
 
@@ -18,11 +20,20 @@ router.get("/saans-score", async (req, res) => {
 
   try {
     const data = await fetchAQIData(lat, lon);
-    const impact = calculateSaansImpact(data.aqi, data.iaqi, profile);
+
+    console.log("AQI DATA KEYS:", Object.keys(data));
+    console.log("POLLUTANTS (iaqi):", data.iaqi);
+
+    const impact = calculateSaansImpact(
+      data.aqi,
+      data.iaqi,
+      profile
+    );
 
     res.json({
       location: data.city.name,
       aqi: data.aqi,
+      pollutants: data.iaqi, 
       profile,
       healthImpact: impact,
       saansScore: impact.saansScore,
@@ -33,9 +44,12 @@ router.get("/saans-score", async (req, res) => {
           ? "Moderate risk. Limit prolonged outdoor activity."
           : "Air quality is relatively safe today."
     });
+
   } catch (err) {
+    console.error("SAANS SCORE ERROR:", err.message);
     res.status(500).json({
-      error: "Failed to calculate SAANS score"
+      error: "Failed to calculate SAANS score",
+      details: err.message
     });
   }
 });
